@@ -1,7 +1,0 @@
-Maven : sept tests Axon réussis, deux pour les bénéficiaires et cinq pour les virements.
-Angular : compilation de production réussie localement et dans Docker.
-Docker Compose : configuration validée et huit conteneurs démarrés.
-Navigateur Edge : création et consultation du bénéficiaire, création puis exécution du virement et lecture des deux services via MCP vérifiées par la Gateway. Les deux captures suivantes montrent ce parcours.
-Scénario HTTP : succès du parcours complet et réponse 422 pour un RIB court, un virement de 100 DH et une transition depuis un état terminal.
-Assistant : mode local vérifié. Le mode avec fournisseur de modèle n'a pas été testé.
-Rendu externe : le dépôt GitHub, le Google Sheet et Classroom restent à traiter avec les accès du candidat.
