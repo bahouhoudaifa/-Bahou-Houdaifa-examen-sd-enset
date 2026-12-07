@@ -89,6 +89,12 @@ services:
   frontend:
     build: ./frontend
     depends_on: [gateway-service]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -T 5 -O /dev/null http://127.0.0.1/api/beneficiaries && wget -q -T 5 -O /dev/null http://127.0.0.1/api/transfers"]
+      interval: 5s
+      timeout: 12s
+      start_period: 180s
+      retries: 12
     ports: ["127.0.0.1:4200:80"]
 volumes:
   axon-data:
