@@ -1,0 +1,8 @@
+.git
+**/target
+**/node_modules
+frontend
+**/dist
+**/data
+.env
+rapport.pdf

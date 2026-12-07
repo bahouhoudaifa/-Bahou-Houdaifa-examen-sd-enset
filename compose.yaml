@@ -1,0 +1,97 @@
+x-backend: &backend
+  restart: on-failure
+  environment: &environment
+    EUREKA_URL: http://discovery-service:8761/eureka/
+    CONFIG_URL: http://config-service:8888
+services:
+  axon-server:
+    image: axoniq/axonserver:2025.2.14
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+    ports:
+      - "127.0.0.1:8024:8024"
+  discovery-service:
+    <<: *backend
+    build:
+      context: .
+      args:
+        MODULE: discovery-service
+
+    ports: ["127.0.0.1:8761:8761"]
+
+
+  config-service:
+    <<: *backend
+    build:
+      context: .
+      args:
+        MODULE: config-service
+    depends_on: [discovery-service]
+
+
+
+  gateway-service:
+    <<: *backend
+    build:
+      context: .
+      args:
+        MODULE: gateway-service
+    depends_on: [discovery-service, config-service]
+    ports: ["127.0.0.1:8080:8080"]
+
+
+  beneficiary-service:
+    <<: *backend
+    build:
+      context: .
+      args:
+        MODULE: beneficiary-service
+    depends_on: [discovery-service, config-service, axon-server]
+
+    environment:
+      <<: *environment
+      AXON_SERVERS: axon-server:8124
+    volumes:
+      - beneficiary-service-data:/app/data
+
+  transfer-service:
+    <<: *backend
+    build:
+      context: .
+      args:
+        MODULE: transfer-service
+    depends_on: [discovery-service, config-service, axon-server]
+
+    environment:
+      <<: *environment
+      AXON_SERVERS: axon-server:8124
+    volumes:
+      - transfer-service-data:/app/data
+
+  chat-bot-service:
+    <<: *backend
+    build:
+      context: .
+      args:
+        MODULE: chat-bot-service
+    depends_on: [discovery-service, config-service]
+
+
+    environment:
+      <<: *environment
+      BENEFICIARY_MCP: http://beneficiary-service:8081/mcp
+      TRANSFER_MCP: http://transfer-service:8082/mcp
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+  frontend:
+    build: ./frontend
+    depends_on: [gateway-service]
+    ports: ["127.0.0.1:4200:80"]
+volumes:
+  axon-data:
+  axon-events:
+  beneficiary-service-data:
+  transfer-service-data:
