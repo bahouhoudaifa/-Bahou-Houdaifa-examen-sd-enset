@@ -10,6 +10,13 @@ function Wait-For([scriptblock]$Probe) {
     }
     throw 'Délai de vérification dépassé'
 }
+function Find-Entry($Path, $Id, $Status) {
+    foreach ($entry in (Invoke-RestMethod "$gateway$Path")) {
+        if ($entry.id -eq $Id -and (!$Status -or $entry.status -eq $Status)) {
+            return $entry
+        }
+    }
+}
 function Send-Json($Method, $Path, $Data) {
     Invoke-RestMethod -Uri "$gateway$Path" -Method $Method -ContentType 'application/json' -Body ($Data | ConvertTo-Json)
 }
@@ -23,11 +30,11 @@ function Expect-Status($Expected, $Method, $Path, $Data) {
 }
 Expect-Status 422 Post '/api/beneficiaries' @{name='Test'; firstName='Demo'; rib='123'; type='PHYSICAL'}
 $beneficiary = Send-Json Post '/api/beneficiaries' @{name='Test'; firstName='Demo'; rib='123456789012345678901234'; type='PHYSICAL'}
-Wait-For { @(Invoke-RestMethod "$gateway/api/beneficiaries") | Where-Object id -eq $beneficiary.id } | Out-Null
+Wait-For { Find-Entry "/api/beneficiaries" $beneficiary.id } | Out-Null
 $transfer = Send-Json Post '/api/transfers' @{beneficiaryId=$beneficiary.id; sourceRib='234567890123456789012345'; amount=150; description='Test E2E'; date='2026-12-07'; type='NORMAL'}
-Wait-For { @(Invoke-RestMethod "$gateway/api/transfers") | Where-Object id -eq $transfer.id } | Out-Null
+Wait-For { Find-Entry "/api/transfers" $transfer.id } | Out-Null
 Send-Json Patch "/api/transfers/$($transfer.id)/status" @{status='EXECUTED'} | Out-Null
-Wait-For { @(Invoke-RestMethod "$gateway/api/transfers") | Where-Object { $_.id -eq $transfer.id -and $_.status -eq 'EXECUTED' } } | Out-Null
+Wait-For { Find-Entry "/api/transfers" $transfer.id "EXECUTED" } | Out-Null
 Expect-Status 422 Post '/api/transfers' @{beneficiaryId=$beneficiary.id; sourceRib='234567890123456789012345'; amount=100; description='Seuil'; date='2026-12-07'; type='NORMAL'}
 Expect-Status 422 Patch "/api/transfers/$($transfer.id)/status" @{status='CANCELED'}
 $reply = Send-Json Post '/api/chat' @{message='Liste des bénéficiaires et des virements'}
